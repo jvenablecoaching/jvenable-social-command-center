@@ -1,65 +1,225 @@
-import Image from "next/image";
+import QueueCompleteButton from "./QueueCompleteButton";
+import { supabase } from "./lib/supabase";
+import { getNextAction } from "./lib/nextAction";
 
-export default function Home() {
+export default async function Home() {
+  const { data: posts } = await supabase
+    .from("social_posts")
+    .select("*")
+    .order("posted_at", { ascending: false });
+
+  const { data: metrics } = await supabase
+    .from("social_metrics")
+    .select("*");
+
+  const { data: leads } = await supabase
+    .from("lead_events")
+    .select("*");
+
+  const { data: queue } = await supabase
+    .from("daily_command_queue")
+    .select("*")
+    .order("due_time", { ascending: true });
+
+  const totalVideos = posts?.length ?? 0;
+
+  const totalViews =
+    metrics?.reduce((sum, metric) => sum + (metric.views ?? 0), 0) ?? 0;
+
+  const totalReach =
+    metrics?.reduce((sum, metric) => sum + (metric.reach ?? 0), 0) ?? 0;
+
+  const totalComments =
+    metrics?.reduce((sum, metric) => sum + (metric.comments ?? 0), 0) ?? 0;
+
+  const totalSaves =
+    metrics?.reduce((sum, metric) => sum + (metric.saves ?? 0), 0) ?? 0;
+
+  const totalShares =
+    metrics?.reduce((sum, metric) => sum + (metric.shares ?? 0), 0) ?? 0;
+
+  const shredLeads =
+    leads?.filter(
+      (lead) => lead.pipeline_stage === "SHRED Comment"
+    ).length ?? 0;
+
+  const dmStarted =
+    leads?.filter(
+      (lead) => lead.pipeline_stage === "DM Started"
+    ).length ?? 0;
+
+  const trialsStarted =
+    leads?.filter(
+      (lead) => lead.pipeline_stage === "Trial Started"
+    ).length ?? 0;
+
+  const paidClients =
+    leads?.filter(
+      (lead) => lead.pipeline_stage === "Paid Client"
+    ).length ?? 0;
+
+  const revenue = paidClients * 25;
+
+  const dueTasks =
+    queue?.filter((task) => task.status === "due").length ?? 0;
+
+  const nextAction = getNextAction({
+    shredLeads,
+    dmStarted,
+    trialsStarted,
+    paidClients,
+  });
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="min-h-screen bg-black p-8 text-white">
+      <section className="mb-8">
+        <p className="text-sm uppercase tracking-[0.3em] text-blue-400">
+          Standalone Social CRM Dashboard
+        </p>
+
+        <h1 className="mt-3 text-4xl font-bold">
+          JVenable Social + CRM Command Center
+        </h1>
+
+        <p className="mt-3 text-gray-400">
+          Daily command queue, content performance, and CRM conversion tracking.
+        </p>
+      </section>
+
+      <section className="mb-8 rounded-2xl border border-blue-900 p-6">
+        <p className="text-sm uppercase tracking-[0.25em] text-blue-400">
+          Next Action Engine
+        </p>
+
+        <h2 className="mt-2 text-2xl font-bold">
+          {nextAction.action}
+        </h2>
+
+        <p className="mt-2 text-gray-400">
+          Priority: {nextAction.priority}
+        </p>
+      </section>
+
+      <section className="mb-8 rounded-2xl border border-blue-900 p-6">
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <p className="text-sm uppercase tracking-[0.25em] text-blue-400">
+              Today's Operating Queue
+            </p>
+
+            <h2 className="mt-2 text-2xl font-bold">
+              What Requires Attention Today
+            </h2>
+          </div>
+
+          <span className="rounded-full border border-blue-700 px-4 py-2 text-sm text-blue-400">
+            {dueTasks} Due
+          </span>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <div className="grid gap-3">
+          {queue?.map((task) => (
+            <div
+              key={task.id}
+              className="grid gap-3 rounded-xl border border-gray-800 p-4 md:grid-cols-6"
+            >
+              <div>
+                <p className="text-sm text-gray-500">Task</p>
+                <p className="font-semibold">{task.task_name}</p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-500">Category</p>
+                <p>{task.task_category}</p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-500">Due</p>
+                <p>{task.due_time ?? "—"}</p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-500">Priority</p>
+                <p className={task.priority === "high" ? "text-blue-400" : ""}>
+                  {task.priority}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-500">Status</p>
+                <p>{task.status}</p>
+              </div>
+
+              <div className="flex items-center">
+                {task.status === "due" ? (
+                  <QueueCompleteButton taskId={task.id} />
+                ) : (
+                  <span className="text-green-400">Complete</span>
+                )}
+              </div>
+            </div>
+          ))}
         </div>
-      </main>
-    </div>
+      </section>
+
+      <section className="mb-8 grid gap-4 md:grid-cols-6">
+        <div className="rounded-2xl border border-gray-800 p-5">
+          <p className="text-sm text-gray-400">Videos</p>
+          <p className="mt-2 text-3xl font-bold">{totalVideos}</p>
+        </div>
+
+        <div className="rounded-2xl border border-gray-800 p-5">
+          <p className="text-sm text-gray-400">Views</p>
+          <p className="mt-2 text-3xl font-bold">{totalViews}</p>
+        </div>
+
+        <div className="rounded-2xl border border-gray-800 p-5">
+          <p className="text-sm text-gray-400">Reach</p>
+          <p className="mt-2 text-3xl font-bold">{totalReach}</p>
+        </div>
+
+        <div className="rounded-2xl border border-gray-800 p-5">
+          <p className="text-sm text-gray-400">Comments</p>
+          <p className="mt-2 text-3xl font-bold">{totalComments}</p>
+        </div>
+
+        <div className="rounded-2xl border border-gray-800 p-5">
+          <p className="text-sm text-gray-400">Saves</p>
+          <p className="mt-2 text-3xl font-bold">{totalSaves}</p>
+        </div>
+
+        <div className="rounded-2xl border border-gray-800 p-5">
+          <p className="text-sm text-gray-400">Shares</p>
+          <p className="mt-2 text-3xl font-bold">{totalShares}</p>
+        </div>
+      </section>
+
+      <section className="mb-8 grid gap-4 md:grid-cols-5">
+        <div className="rounded-2xl border border-blue-900 p-5">
+          <p className="text-sm text-blue-400">SHRED Leads</p>
+          <p className="mt-2 text-3xl font-bold">{shredLeads}</p>
+        </div>
+
+        <div className="rounded-2xl border border-blue-900 p-5">
+          <p className="text-sm text-blue-400">DM Started</p>
+          <p className="mt-2 text-3xl font-bold">{dmStarted}</p>
+        </div>
+
+        <div className="rounded-2xl border border-blue-900 p-5">
+          <p className="text-sm text-blue-400">Trials Started</p>
+          <p className="mt-2 text-3xl font-bold">{trialsStarted}</p>
+        </div>
+
+        <div className="rounded-2xl border border-blue-900 p-5">
+          <p className="text-sm text-blue-400">Paid Clients</p>
+          <p className="mt-2 text-3xl font-bold">{paidClients}</p>
+        </div>
+
+        <div className="rounded-2xl border border-blue-900 p-5">
+          <p className="text-sm text-blue-400">Revenue</p>
+          <p className="mt-2 text-3xl font-bold">${revenue}</p>
+        </div>
+      </section>
+    </main>
   );
 }
